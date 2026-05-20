@@ -11,7 +11,7 @@ a drop-in container runtime replacement for use by [CRI-O](https://github.com/ku
 With liblxc starting from [lxc-4.0.0-927-gb5daeddc5](https://github.com/lxc/lxc/commit/b5daeddc5afce1cad4915aef3e71fdfe0f428709)
 it passes all sonobuoy conformance tests.
 
-## Build
+## Build Using Dockerfile
 
 You can use the provided [Dockerfile](Dockerfile) to build an</br>
 
@@ -24,6 +24,58 @@ or with everything required for a kubernetes node (kubelet, kubeadm, cri-o, lxcr
 `docker build`
 
 Note: The images are not pre-configured and you must follow the steps in setup for now.
+
+## Building Locally
+
+Install the system dependencies first:
+
+```sh
+sudo apt update
+sudo apt install -y build-essential pkg-config liblxc-dev uidmap
+```
+
+Install the Go-based development tools used by make fmt:
+
+```
+make update-tools
+```
+
+Make sure Go's binary directory is in your PATH:
+
+```
+export PATH="$PATH:$(go env GOPATH)/bin"
+```
+
+Install the locally built runtime helpers:
+
+```
+sudo env "PATH=$PATH:$(go env GOPATH)/bin" make install
+```
+
+The runtime expects helper binaries under:
+
+```
+/usr/local/libexec/lxcri
+```
+
+If running the full test suite as root, preserve the user's Go tool path:
+
+```
+sudo env "PATH=$PATH:$(go env GOPATH)/bin" make
+```
+
+For unprivileged LXC tests, make sure newuidmap and newgidmap are installed and that the user has subordinate UID/GID ranges:
+
+```
+grep "^$USER:" /etc/subuid /etc/subgid
+```
+
+Some tests expect mappings starting at 20000. If missing, add them:
+```
+echo "$USER:20000:65536" | sudo tee -a /etc/subuid
+echo "$USER:20000:65536" | sudo tee -a /etc/subgid
+```
+Log out and log back in after changing /etc/subuid or /etc/subgid.
 
 ## Setup
 
